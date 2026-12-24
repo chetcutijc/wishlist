@@ -176,16 +176,80 @@ async function deleteShare(id) {
 // Shortcut support: ?url=... pre-fills and runs the import
 // ---------------------------------------------------------------
 function handleSharedUrl() {
-  const shared = new URLSearchParams(window.location.search).get('url');
+  const params = new URLSearchParams(window.location.search);
+  const shared = safeHttpUrl(params.get('url'));
   if (!shared) return;
 
-  document.getElementById('importUrl').value = shared;
-  document.getElementById('importModal').classList.add('active');
+  // The Shortcut can read the page's own metadata inside Safari and pass it
+  // here. When it does, skip the Edge Function: retailers behind a bot wall
+  // (Decathlon answers it 403) never let the server-side lookup through, but
+  // the page is already open in front of you, so Safari can just read it.
+  const title = (params.get('title') || '').trim();
+  const price = parseSharedPrice(params.get('price'));
+  const image = safeHttpUrl(params.get('image'));
 
   // Clean the address bar so a refresh doesn't re-import
   history.replaceState({}, '', window.location.pathname);
 
+  if (title || price !== null || image) {
+    prefillFromShortcut(shared, title, price, image);
+    return;
+  }
+
+  document.getElementById('importUrl').value = shared;
+  document.getElementById('importModal').classList.add('active');
+
   importFromUrl();
+}
+
+// Only ever accept http(s). Card markup drops these straight into src and
+// href attributes, so anything else is a way in.
+function safeHttpUrl(raw) {
+  if (!raw) return null;
+  try {
+    const u = new URL(String(raw).trim());
+    return (u.protocol === 'https:' || u.protocol === 'http:') ? u.toString() : null;
+  } catch { return null; }
+}
+
+// Retailers write prices every which way: "€699.99", "699,99", "1,299.00",
+// "1.299,00". Take the rightmost separator as the decimal point.
+function parseSharedPrice(raw) {
+  if (raw === null || raw === undefined) return null;
+  let s = String(raw).replace(/[^\d.,]/g, '').trim();
+  if (!s) return null;
+
+  const lastComma = s.lastIndexOf(',');
+  const lastDot = s.lastIndexOf('.');
+  if (lastComma > -1 && lastDot > -1) {
+    s = lastComma > lastDot
+      ? s.replace(/\./g, '').replace(',', '.')
+      : s.replace(/,/g, '');
+  } else if (lastComma > -1) {
+    s = /,\d{1,2}$/.test(s) ? s.replace(',', '.') : s.replace(/,/g, '');
+  }
+
+  const n = Number(s);
+  return Number.isFinite(n) && n >= 0 ? n : null;
+}
+
+// Straight to the Add Item form, already filled in. No lookup, no waiting.
+function prefillFromShortcut(url, title, price, image) {
+  editingItemId = null;
+  pendingImageUrl = image;
+
+  document.getElementById('modalTitle').textContent = 'Add Item';
+  document.getElementById('itemName').value = title;
+  document.getElementById('itemUrl').value = url;
+  document.getElementById('itemPrice').value = price === null ? '' : price;
+  document.getElementById('itemStatus').value = 'Wanted';
+  document.getElementById('itemNotes').value = '';
+  document.getElementById('formMessage').innerHTML = title
+    ? ''
+    : '<div class="error">Safari found no product name — add one below.</div>';
+
+  document.getElementById('addModal').classList.add('active');
+  if (price === null) document.getElementById('itemPrice').focus();
 }
 
 // ---------------------------------------------------------------
