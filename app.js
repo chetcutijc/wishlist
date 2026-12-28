@@ -7,11 +7,17 @@ let pendingImageUrl = null;    // thumbnail captured during a URL import
 // ---------------------------------------------------------------
 // Startup: load the Supabase library, THEN create the client.
 // ---------------------------------------------------------------
+// The library is a local copy pinned by its hash (the same file as Records), so a
+// public file host can't swap it.
 const sbScript = document.createElement('script');
-sbScript.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+sbScript.src = 'lib/supabase-2.121.0.js';
+sbScript.integrity = 'sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p';
 sbScript.onload = () => {
   try {
-    db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    // Signed in for this tab only: TRI, Wishlist and Gifts share one account on one web
+    // address, and all of them keep the sign-in in the tab, never in lasting storage.
+    try { localStorage.removeItem('sb-tomzrvnvdywpffzjiesd-auth-token'); } catch (e) {}
+    db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { storage: window.sessionStorage } });
   } catch (e) {
     showMessage('Could not connect to the database: ' + e.message, 'error');
     return;
@@ -23,7 +29,7 @@ document.head.appendChild(sbScript);
 
 // ---------------------------------------------------------------
 // Sign-in. The database only answers to your account, so nothing
-// loads until you're logged in. The session is remembered per device.
+// loads until you're logged in. The sign-in lasts until the tab is closed.
 // ---------------------------------------------------------------
 let currentUserId = null;
 const APP_URL = window.location.origin + window.location.pathname;
@@ -323,7 +329,7 @@ async function saveItem(event) {
     toggleAddModal();
     loadItems();
   } catch (error) {
-    formMessage.innerHTML = '<div class="error">' + error.message + '</div>';
+    formMessage.innerHTML = '<div class="error">' + escapeHtml(error.message) + '</div>';
   }
 }
 
@@ -379,7 +385,7 @@ async function importFromUrl() {
     data = await response.json();
     if (!response.ok) throw new Error(data.error || 'Could not read that page');
   } catch (error) {
-    importMessage.innerHTML = '<div class="error">' + error.message + '</div>';
+    importMessage.innerHTML = '<div class="error">' + escapeHtml(error.message) + '</div>';
     importBtn.disabled = false;
     importBtn.textContent = 'Import & Save';
     return;
@@ -491,12 +497,14 @@ function createItemCard(item) {
   const priorityClass = 'priority-' + String(item.priority).toLowerCase();
   const statusClass = 'status-' + String(item.status).toLowerCase();
 
-  const imageHtml = item.source_image_url
-    ? '<img src="' + item.source_image_url + '" alt="" class="item-image" onerror="this.style.display=\'none\'">'
+  // Links and pictures come from shop pages: only absolute http(s) addresses, escaped.
+  const image = safeHttpUrl(item.source_image_url), link = safeHttpUrl(item.url);
+  const imageHtml = image
+    ? '<img src="' + escapeHtml(image) + '" alt="" class="item-image" onerror="this.style.display=\'none\'">'
     : '';
 
-  const urlHtml = item.url
-    ? '<a href="' + item.url + '" target="_blank" class="item-url">' + escapeHtml(hostnameOf(item.url)) + '</a>'
+  const urlHtml = link
+    ? '<a href="' + escapeHtml(link) + '" target="_blank" rel="noopener noreferrer" class="item-url">' + escapeHtml(hostnameOf(link)) + '</a>'
     : '';
 
   const priceHtml = hasPrice(item)
@@ -513,8 +521,8 @@ function createItemCard(item) {
       <div class="item-body">
         <div class="item-name">${escapeHtml(item.name)}</div>
         <div class="item-meta">
-          <span class="badge ${priorityClass}">${item.priority}</span>
-          <span class="badge ${statusClass}">${item.status}</span>
+          <span class="badge ${escapeHtml(priorityClass)}">${escapeHtml(item.priority)}</span>
+          <span class="badge ${escapeHtml(statusClass)}">${escapeHtml(item.status)}</span>
         </div>
         ${priceHtml}
         ${urlHtml}
@@ -603,7 +611,7 @@ function toggleImportModal() {
 function showMessage(text, type) {
   const messageDiv = document.getElementById('message');
   if (!messageDiv) return;
-  messageDiv.innerHTML = '<div class="' + type + '">' + text + '</div>';
+  messageDiv.innerHTML = '<div class="' + escapeHtml(type) + '">' + escapeHtml(text) + '</div>';
   setTimeout(() => { messageDiv.innerHTML = ''; }, 5000);
 }
 
