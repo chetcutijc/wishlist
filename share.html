@@ -58,6 +58,16 @@
     function host(u) {
       try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; }
     }
+    // Leaves out the shop's own name, like the app does (see shortName in app.js).
+    function shortName(item) {
+      const link = safeUrl(item.url);
+      let name = String(item.name ?? '').trim();
+      if (!link) return name;
+      const shop = host(link), plain = s => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (/(^|\.)amazon\./.test(shop)) name = name.replace(/^amazon\.[a-z.]+\s*:\s*/i, '').replace(/\s*:\s*amazon\.[a-z.]+(:.*)?$/i, '');
+      const [, start, end] = name.match(/^(.+)\s[-–—|:]\s+(.+)$/) || [];
+      return end && [...shop.split('.'), shop].some(part => plain(part) === plain(end)) ? start.trim() : name;
+    }
     function showState(text) {
       sub.textContent = '';
       list.innerHTML = '<div class="state">' + esc(text) + '</div>';
@@ -83,11 +93,12 @@
         sub.textContent = rows.length + ' idea' + (rows.length === 1 ? '' : 's') + ', cheapest first';
         list.innerHTML = rows.map(item => {
           const url = safeUrl(item.url);
-          const img = safeUrl(item.source_image_url);
-          const blank = '<div class="thumb blank">' + esc(([...String(item.name).trim()][0] || '?').toUpperCase()) + '</div>';
+          const img = (safeUrl(item.source_image_url) || '').replace(/^http:/, 'https:');
+          const name = shortName(item);
+          const blank = '<div class="thumb blank">' + esc(([...name][0] || '?').toUpperCase()) + '</div>';
           const inner = `
             ${img ? `<img class="thumb" src="${esc(img)}" alt="" referrerpolicy="no-referrer" data-blank="${esc(blank)}" onerror="this.outerHTML = this.dataset.blank">` : blank}
-            <div class="name">${esc(item.name)}</div>
+            <div class="name">${esc(name)}</div>
             <span class="price">€${Number(item.price).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
             <span class="shop">${url ? esc(host(url)) : ''}</span>`;
           return url
