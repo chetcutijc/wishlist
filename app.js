@@ -3,6 +3,7 @@ let currentTab = 'all';
 let editingItemId = null;
 let db = null;                 // Supabase client, created once the library loads
 let pendingImageUrl = null;    // thumbnail captured during a URL import
+let loaded = false;            // false until the first list arrives, so an empty list isn't shown too early
 
 // ---------------------------------------------------------------
 // Startup: load the Supabase library, THEN create the client.
@@ -63,7 +64,7 @@ function setUser(user) {
     loadItems();
     handleSharedUrl();   // the Shortcut's ?url= waits here until you've signed in
   }
-  if (!user) items = [];
+  if (!user) { items = []; loaded = false; }
 }
 
 async function signIn() {
@@ -77,6 +78,7 @@ async function signIn() {
 }
 
 async function signOut() {
+  toggleMenu(false);
   await db.auth.signOut();
 }
 
@@ -102,11 +104,11 @@ function shareLink(token) {
 }
 
 async function toggleShareModal() {
-  const modal = document.getElementById('shareModal');
-  modal.classList.toggle('active');
-  if (modal.classList.contains('active')) loadShares();
-  else document.getElementById('shareMessage').innerHTML = '';
+  toggleMenu(false);
+  if (toggleDialog('shareModal')) loadShares();
 }
+
+let shares = [];
 
 async function loadShares() {
   const list = document.getElementById('shareList');
@@ -118,6 +120,7 @@ async function loadShares() {
     document.getElementById('shareMessage').innerHTML = '<div class="error">' + escapeHtml(error.message) + '</div>';
     return;
   }
+  shares = data;
   if (!data.length) {
     list.innerHTML = '<li class="share-empty">No links yet.</li>';
     return;
@@ -126,10 +129,10 @@ async function loadShares() {
     <li class="share-row">
       <div class="who">
         <strong>${escapeHtml(s.label)}</strong>
-        <span>Up to €${Number(s.max_price).toFixed(0)} · made ${new Date(s.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>
+        <span>Up to €${Number(s.max_price).toFixed(0)}, made ${new Date(s.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>
       </div>
-      <button class="secondary" onclick="copyShare('${s.token}', '${escapeHtml(s.label).replace(/'/g, '&#39;')}')">Copy link</button>
-      <button class="delete-btn" onclick="deleteShare('${s.id}')" title="Delete link">×</button>
+      <button class="text" onclick="copyShare('${s.token}')">Copy link</button>
+      <button class="text danger" onclick="deleteShare('${s.id}')">Delete</button>
     </li>`).join('');
 }
 
@@ -153,11 +156,12 @@ async function createShare() {
   labelEl.value = '';
   maxEl.value = '100';
   await loadShares();
-  copyShare(data.token, label);
+  copyShare(data.token);
 }
 
-async function copyShare(token, label) {
+async function copyShare(token) {
   const link = shareLink(token);
+  const label = (shares.find(s => s.token === token) || {}).label || 'this person';
   const msg = document.getElementById('shareMessage');
   // Phones: offer the share sheet; elsewhere copy to clipboard
   if (navigator.share) {
@@ -203,7 +207,7 @@ function handleSharedUrl() {
   }
 
   document.getElementById('importUrl').value = shared;
-  document.getElementById('importModal').classList.add('active');
+  openDialog('importModal');
 
   importFromUrl();
 }
@@ -244,7 +248,7 @@ function prefillFromShortcut(url, title, price, image) {
   editingItemId = null;
   pendingImageUrl = image;
 
-  document.getElementById('modalTitle').textContent = 'Add Item';
+  setFormMode('Add a wish');
   document.getElementById('itemName').value = title;
   document.getElementById('itemUrl').value = url;
   document.getElementById('itemPrice').value = price === null ? '' : price;
@@ -252,9 +256,9 @@ function prefillFromShortcut(url, title, price, image) {
   document.getElementById('itemNotes').value = '';
   document.getElementById('formMessage').innerHTML = title
     ? ''
-    : '<div class="error">Safari found no product name — add one below.</div>';
+    : '<div class="error">Safari found no product name. Add one below.</div>';
 
-  document.getElementById('addModal').classList.add('active');
+  openDialog('addModal');
   if (price === null) document.getElementById('itemPrice').focus();
 }
 
@@ -271,6 +275,7 @@ async function loadItems() {
 
     if (error) throw error;
     items = data || [];
+    loaded = true;
     renderItems();
     updateStats();
   } catch (error) {
@@ -285,7 +290,7 @@ async function saveItem(event) {
   formMessage.innerHTML = '';
 
   if (!db) {
-    formMessage.innerHTML = '<div class="error">Database not ready yet — try again in a moment.</div>';
+    formMessage.innerHTML = '<div class="error">The database isn’t ready yet. Try again in a moment.</div>';
     return;
   }
 
@@ -298,7 +303,7 @@ async function saveItem(event) {
   const category = document.getElementById('itemCategory').value;
 
   if (!name) {
-    formMessage.innerHTML = '<div class="error">Item name is required</div>';
+    formMessage.innerHTML = '<div class="error">Give it a name.</div>';
     return;
   }
 
@@ -319,12 +324,12 @@ async function saveItem(event) {
         .update(row)
         .eq('id', editingItemId);
       if (error) throw error;
-      showMessage('Item updated', 'success');
+      showMessage('Saved', 'success');
     } else {
       row.source_image_url = pendingImageUrl || null;
       const { error } = await db.from('wishlist_items').insert([row]);
       if (error) throw error;
-      showMessage('Item added', 'success');
+      showMessage('Added', 'success');
     }
 
     pendingImageUrl = null;
@@ -336,14 +341,15 @@ async function saveItem(event) {
 }
 
 async function deleteItem(id) {
-  if (!confirm('Delete this item?')) return;
+  if (!confirm('Delete this wish?')) return;
   try {
     const { error } = await db.from('wishlist_items').delete().eq('id', id);
     if (error) throw error;
-    showMessage('Item deleted', 'success');
+    if (document.getElementById('addModal').open) toggleAddModal();
+    showMessage('Deleted', 'success');
     loadItems();
   } catch (error) {
-    showMessage('Error deleting item: ' + error.message, 'error');
+    document.getElementById('formMessage').innerHTML = '<div class="error">' + escapeHtml(error.message) + '</div>';
   }
 }
 
@@ -370,12 +376,12 @@ async function importFromUrl() {
   importMessage.innerHTML = '';
 
   if (!importUrl) {
-    importMessage.innerHTML = '<div class="error">URL is required</div>';
+    importMessage.innerHTML = '<div class="error">Paste the product link first.</div>';
     return;
   }
 
   importBtn.disabled = true;
-  importBtn.textContent = 'Importing...';
+  importBtn.textContent = 'Reading…';
 
   let data = null;
   try {
@@ -389,7 +395,13 @@ async function importFromUrl() {
   } catch (error) {
     importMessage.innerHTML = '<div class="error">' + escapeHtml(error.message) + '</div>';
     importBtn.disabled = false;
-    importBtn.textContent = 'Import & Save';
+    importBtn.textContent = 'Import';
+    return;
+  }
+
+  if (!document.getElementById('importModal').open) {   // cancelled while it was reading
+    importBtn.disabled = false;
+    importBtn.textContent = 'Import';
     return;
   }
 
@@ -412,13 +424,13 @@ async function importFromUrl() {
 
   if (data.warning || !data.metadata_found) {
     document.getElementById('formMessage').innerHTML =
-      '<div class="error">' + escapeHtml(data.warning || 'No product details found — fill them in below.') + '</div>';
+      '<div class="error">' + escapeHtml(data.warning || 'No product details found. Fill them in below.') + '</div>';
   }
   // Price missing (common on Amazon): put the cursor straight in the price box
   if (!data.price) document.getElementById('itemPrice').focus();
 
   importBtn.disabled = false;
-  importBtn.textContent = 'Import & Save';
+  importBtn.textContent = 'Import';
 }
 
 // ---------------------------------------------------------------
@@ -430,7 +442,7 @@ function editItem(id, focusPrice = false) {
 
   editingItemId = id;
   pendingImageUrl = null;
-  document.getElementById('modalTitle').textContent = 'Edit Item';
+  setFormMode('Edit');
   document.getElementById('itemName').value = item.name;
   document.getElementById('itemUrl').value = item.url || '';
   document.getElementById('itemPrice').value = item.price || '';
@@ -440,7 +452,7 @@ function editItem(id, focusPrice = false) {
   document.getElementById('itemCategory').value = CATEGORIES.includes(item.category) ? item.category : '';
   document.getElementById('formMessage').innerHTML = '';
 
-  document.getElementById('addModal').classList.add('active');
+  openDialog('addModal');
   if (focusPrice) document.getElementById('itemPrice').focus();
 }
 
@@ -485,11 +497,15 @@ function renderItems() {
 
   if (filtered.length === 0) {
     container.innerHTML = '';
-    emptyState.style.display = 'block';
+    emptyState.textContent = !loaded ? 'Loading…'
+      : !items.length ? 'No wishes yet. Tap Add for the first one.'
+      : priorityFilter ? 'Nothing here with ' + priorityFilter.toLowerCase() + ' priority.'
+      : 'Nothing here yet.';
+    emptyState.hidden = false;
     return;
   }
 
-  emptyState.style.display = 'none';
+  emptyState.hidden = true;
   // One collapsible section per category, in a fixed order; open or closed is kept on this device.
   const saved = openGroups();
   const groups = {};
@@ -514,52 +530,47 @@ function saveGroup(c, open) {
 }
 
 function hostnameOf(url) {
-  try { return new URL(url).hostname; } catch { return url; }
+  try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; }
+}
+
+function euro(n) {
+  return '€' + Number(n).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 function createItemCard(item) {
-  const priorityClass = 'priority-' + String(item.priority).toLowerCase();
-  const statusClass = 'status-' + String(item.status).toLowerCase();
-
   // Links and pictures come from shop pages: only absolute http(s) addresses, escaped.
   const image = safeHttpUrl(item.source_image_url), link = safeHttpUrl(item.url);
-  const imageHtml = image
-    ? '<img src="' + escapeHtml(image) + '" alt="" class="item-image" onerror="this.style.display=\'none\'">'
-    : '';
+  const shop = link ? 'href="' + escapeHtml(link) + '" target="_blank" rel="noopener noreferrer"' : '';
+  const letter = escapeHtml(([...String(item.name).trim()][0] || '?').toUpperCase());
 
-  const urlHtml = link
-    ? '<a href="' + escapeHtml(link) + '" target="_blank" rel="noopener noreferrer" class="item-url">' + escapeHtml(hostnameOf(link)) + '</a>'
-    : '';
+  // No picture, or a shop that won't serve it: the first letter stays underneath.
+  const picture = image
+    ? '<img src="' + escapeHtml(image) + '" alt="" loading="lazy" referrerpolicy="no-referrer" data-letter="' + letter + '" onerror="this.replaceWith(this.dataset.letter)">'
+    : letter;
 
-  const priceHtml = hasPrice(item)
-    ? '<div class="item-price">€' + Number(item.price).toFixed(2) + '</div>'
-    : '<button type="button" class="price-missing" onclick="editItem(\'' + item.id + '\', true)">+ Add price</button>';
+  const price = hasPrice(item)
+    ? '<span class="price">' + euro(item.price) + '</span>'
+    : '<button type="button" class="price-missing" onclick="editItem(\'' + item.id + '\', true)">Add price</button>';
 
-  const notesHtml = item.notes
-    ? '<div class="item-notes">' + escapeHtml(item.notes) + '</div>'
-    : '';
+  // Medium is the default, and Wanted is what the list is for, so only the exceptions get a tag.
+  const tags = [
+    item.status !== 'Wanted' && currentTab === 'all' ? '<b class="tag">' + escapeHtml(item.status) + '</b>' : '',
+    item.priority !== 'Medium' ? '<b class="tag' + (item.priority === 'High' ? ' high' : '') + '">' + escapeHtml(item.priority) + '</b>' : ''
+  ].join('');
+  const about = tags + (link ? '<a ' + shop + '>' + escapeHtml(hostnameOf(link)) + '</a>' : '')
+    + (item.notes ? '<span>' + escapeHtml(item.notes) + '</span>' : '');
 
   return `
-    <div class="item-card">
-      ${imageHtml}
-      <div class="item-body">
-        <div class="item-name">${escapeHtml(item.name)}</div>
-        <div class="item-meta">
-          <span class="badge ${escapeHtml(priorityClass)}">${escapeHtml(item.priority)}</span>
-          <span class="badge ${escapeHtml(statusClass)}">${escapeHtml(item.status)}</span>
-        </div>
-        ${priceHtml}
-        ${urlHtml}
-        ${notesHtml}
-        <div class="item-actions">
-          <button class="secondary" onclick="editItem('${item.id}')">Edit</button>
-          <button onclick="updateItemStatus('${item.id}', '${getNextStatus(item.status)}')">
-            ${getStatusButtonText(item.status)}
-          </button>
-          <button class="delete-btn" onclick="deleteItem('${item.id}')">×</button>
-        </div>
+    <article class="wish${item.status === 'Purchased' ? ' bought' : ''}">
+      ${link ? '<a class="pic" tabindex="-1" aria-hidden="true" ' + shop + '>' + picture + '</a>' : '<span class="pic" aria-hidden="true">' + picture + '</span>'}
+      <h3>${escapeHtml(item.name)}</h3>
+      ${price}
+      <p class="about">${about}</p>
+      <div class="do">
+        <button type="button" onclick="updateItemStatus('${item.id}', '${getNextStatus(item.status)}')">${getStatusButtonText(item.status)}</button>
+        <button type="button" onclick="editItem('${item.id}')">Edit</button>
       </div>
-    </div>
+    </article>
   `;
 }
 
@@ -577,22 +588,25 @@ function hasPrice(item) {
 
 function updateStats() {
   // Wishlist = everything not yet bought (Wanted + Monitoring)
-  const wishlist = items.filter(i => i.status !== 'Purchased');
-  const purchased = items.filter(i => i.status === 'Purchased');
-  const sum = list => list.reduce((total, item) => total + (hasPrice(item) ? Number(item.price) : 0), 0);
-  const missingNote = list => {
-    const missing = list.filter(item => !hasPrice(item)).length;
-    return missing ? missing + ' of ' + list.length + ' without a price' : '';
+  const lists = {
+    all: items.filter(i => i.status !== 'Purchased'),
+    wanted: items.filter(i => i.status === 'Wanted'),
+    monitoring: items.filter(i => i.status === 'Monitoring'),
+    purchased: items.filter(i => i.status === 'Purchased')
   };
-
   document.getElementById('totalItems').textContent = items.length;
-  document.getElementById('wantedCount').textContent = items.filter(i => i.status === 'Wanted').length;
-  document.getElementById('monitoringCount').textContent = items.filter(i => i.status === 'Monitoring').length;
-  document.getElementById('purchasedCount').textContent = purchased.length;
-  document.getElementById('wishlistValue').textContent = '€' + sum(wishlist).toFixed(2);
-  document.getElementById('purchasedValue').textContent = '€' + sum(purchased).toFixed(2);
-  document.getElementById('wishlistValueNote').textContent = missingNote(wishlist);
-  document.getElementById('purchasedValueNote').textContent = missingNote(purchased);
+  for (const tab of ['wanted', 'monitoring', 'purchased']) {
+    document.getElementById(tab + 'Count').textContent = lists[tab].length;
+  }
+
+  // The big number follows the open tab.
+  const list = lists[currentTab];
+  const missing = list.filter(item => !hasPrice(item)).length;
+  document.getElementById('sumValue').textContent =
+    euro(list.reduce((total, item) => total + (hasPrice(item) ? Number(item.price) : 0), 0));
+  document.getElementById('sumNote').textContent =
+    'for ' + list.length + (list.length === 1 ? ' wish' : ' wishes') + (currentTab === 'purchased' ? ' bought' : '')
+    + (missing ? ', ' + missing + ' without a price' : '');
 }
 
 // ---------------------------------------------------------------
@@ -605,31 +619,58 @@ function switchTab(tab) {
   buttons.forEach(b => b.classList.remove('active'));
   const index = order.indexOf(tab);
   if (buttons[index]) buttons[index].classList.add('active');
+  buttons.forEach((b, i) => b.setAttribute('aria-pressed', i === index));
   renderItems();
+  updateStats();
+}
+
+function openDialog(id) {
+  const dialog = document.getElementById(id);
+  if (!dialog.open) { dialog.showModal(); dialog.scrollTop = 0; }
+}
+
+// Opens it, or closes it if it's open. True when it ends up open.
+function toggleDialog(id) {
+  const dialog = document.getElementById(id);
+  if (dialog.open) dialog.close(); else openDialog(id);
+  return dialog.open;
+}
+
+function toggleMenu(show) {
+  const menu = document.getElementById('menu');
+  menu.hidden = show === undefined ? !menu.hidden : !show;
+  document.getElementById('menuBtn').setAttribute('aria-expanded', !menu.hidden);
+}
+
+function setFormMode(title) {
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('deleteBtn').hidden = !editingItemId;
+  document.getElementById('toImport').hidden = !!editingItemId;
+}
+
+function clearAddForm() {
+  editingItemId = null;
+  pendingImageUrl = null;
+  setFormMode('Add a wish');
+  document.getElementById('itemForm').reset();
+  document.getElementById('formMessage').innerHTML = '';
 }
 
 function toggleAddModal() {
-  const modal = document.getElementById('addModal');
-  modal.classList.toggle('active');
+  if (document.getElementById('addModal').open) clearAddForm();
+  toggleDialog('addModal');
+}
 
-  if (!modal.classList.contains('active')) {
-    editingItemId = null;
-    pendingImageUrl = null;
-    document.getElementById('modalTitle').textContent = 'Add Item';
-    document.getElementById('itemForm').reset();
-    document.getElementById('formMessage').innerHTML = '';
-  }
+function clearImportForm() {
+  document.getElementById('importUrl').value = '';
+  document.getElementById('importNotes').value = '';
+  document.getElementById('importMessage').innerHTML = '';
 }
 
 function toggleImportModal() {
-  const modal = document.getElementById('importModal');
-  modal.classList.toggle('active');
-
-  if (!modal.classList.contains('active')) {
-    document.getElementById('importUrl').value = '';
-    document.getElementById('importNotes').value = '';
-    document.getElementById('importMessage').innerHTML = '';
-  }
+  toggleMenu(false);
+  if (document.getElementById('importModal').open) clearImportForm();
+  toggleDialog('importModal');
 }
 
 function showMessage(text, type) {
@@ -639,14 +680,21 @@ function showMessage(text, type) {
   setTimeout(() => { messageDiv.innerHTML = ''; }, 5000);
 }
 
+// Safe both as text and inside a quoted attribute.
 function escapeHtml(text) {
   const div = document.createElement('div');
   div.textContent = text == null ? '' : text;
-  return div.innerHTML;
+  return div.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
 document.addEventListener('click', (e) => {
   if (e.target === document.getElementById('addModal')) toggleAddModal();
   if (e.target === document.getElementById('importModal')) toggleImportModal();
   if (e.target === document.getElementById('shareModal')) toggleShareModal();
+  if (!e.target.closest('.menu')) toggleMenu(false);
 });
+// Escape closes a dialog without going through the buttons above.
+document.getElementById('addModal').addEventListener('cancel', clearAddForm);
+document.getElementById('importModal').addEventListener('cancel', clearImportForm);
+document.getElementById('shareModal').addEventListener('close', () => { document.getElementById('shareMessage').innerHTML = ''; });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') toggleMenu(false); });

@@ -8,7 +8,7 @@ A personal wishlist tracking app with URL import, priority levels, and status tr
 - **Import from URLs** — paste a product link, automatically scrapes title and price
 - **Track status** — Wanted → Monitoring → Purchased
 - **Filter & sort** — by priority, status, price, name, or date
-- **Stats dashboard** — total items, count by status, total value
+- **Totals** — counts on the tabs, and the value of the open tab at the top
 - **Responsive design** — works on desktop and mobile
 
 ## Tech Stack
@@ -69,13 +69,13 @@ CREATE TABLE wishlist_items (
 
 ### Add an Item
 
-1. Click **+ Add Item**
-2. Fill in name (required), URL, price, priority, status, and notes
-3. Click **Save Item**
+1. Tap **Add**
+2. Fill in the name (required), link, price, priority, status, category and notes
+3. Tap **Save**
 
 ### Import from URL
 
-1. Click **Import from URL**
+1. Tap **⋯**, then **Import from a link** (or **Fill this in from a link** in the Add form)
 2. Paste a product link (Amazon, retailer sites, etc.)
 3. The Edge Function scrapes the title, price, and image
 4. Complete the details (priority, notes) and save
@@ -84,9 +84,10 @@ CREATE TABLE wishlist_items (
 
 ### Manage Items
 
-- **Edit**: Click the "Edit" button on any card
-- **Change Status**: Click status button to cycle: Wanted → Monitoring → Purchased
-- **Delete**: Click the × button (prompts for confirmation)
+- **Edit**: tap **Edit** under any wish
+- **Change status**: tap the button beside it to cycle: Wanted → Monitoring → Purchased
+- **Delete**: tap **Edit**, then **Delete this wish** (asks first)
+- **Share**: tap **⋯**, then **Share the list**, for view-only links with a price limit
 
 ### Filter & Sort
 
@@ -99,9 +100,11 @@ Use the dropdown menus to:
 
 ```
 wishlist/
-├── index.html        # Main HTML template
+├── index.html        # Page and styles
 ├── app.js            # Application logic (Supabase, rendering, interactions)
+├── share.html        # What people with a share link see
 ├── config.js         # Supabase credentials and API URLs
+├── lib/              # Supabase library and the Overpass typeface
 ├── README.md         # This file
 └── .gitignore        # Git ignore rules
 ```
@@ -135,14 +138,10 @@ Extracts:
 
 ### Modify Styles
 
-Edit the `<style>` section in `index.html`. Current color scheme:
-
-- **High Priority**: Red/pink badges
-- **Medium Priority**: Orange/amber badges
-- **Low Priority**: Green badges
-- **Wanted**: Blue status
-- **Monitoring**: Yellow status
-- **Purchased**: Green status
+Edit the variables at the top of the `<style>` section in `index.html`, and the same ones in `share.html`.
+The JC Projects apps share one look: the Overpass typeface, one flat colour band per app (yellow here),
+rows instead of cards, and light or dark following the phone. High priority is marked in yellow, Low gets
+an outline, and Medium has no tag because it is the default.
 
 ### Add More Priorities
 
