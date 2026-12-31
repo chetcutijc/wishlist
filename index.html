@@ -47,7 +47,7 @@
     #menu { position: absolute; right: 0; top: 48px; z-index: 5; width: 230px; padding: 6px; border-radius: 14px; background: var(--paper); color: var(--ink); box-shadow: 0 0 0 1px var(--line), 0 12px 32px #1d180840; }
     #menu > * { display: block; width: 100%; padding: 12px 12px 9px; border-radius: 9px; text-align: left; text-decoration: none; font-weight: 700; }
     #menu > *:hover { background: var(--line); }
-    .sum { padding: 14px 0 16px; }
+    .sum { min-height: 100px; padding: 14px 0 16px; }
     .sum b { display: block; font-size: 46px; font-weight: 900; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
     .sum span { font-weight: 600; }
     .tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-inline: -16px; }
@@ -172,12 +172,12 @@
         </div>
         <button type="button" class="add" onclick="toggleAddModal()">Add</button>
       </div>
-      <p class="sum"><b id="sumValue">€0.00</b><span id="sumNote"></span></p>
+      <p class="sum"><b id="sumValue"></b><span id="sumNote"></span></p>
       <div class="tabs" role="group" aria-label="Which wishes to show">
-        <button type="button" class="tab active" aria-pressed="true" onclick="switchTab('all')"><b id="totalItems">0</b>All</button>
-        <button type="button" class="tab" aria-pressed="false" onclick="switchTab('wanted')"><b id="wantedCount">0</b>Wanted</button>
-        <button type="button" class="tab" aria-pressed="false" onclick="switchTab('monitoring')"><b id="monitoringCount">0</b>Monitoring</button>
-        <button type="button" class="tab" aria-pressed="false" onclick="switchTab('purchased')"><b id="purchasedCount">0</b>Purchased</button>
+        <button type="button" class="tab active" aria-pressed="true" onclick="switchTab('all')"><b id="totalItems">–</b>All</button>
+        <button type="button" class="tab" aria-pressed="false" onclick="switchTab('wanted')"><b id="wantedCount">–</b>Wanted</button>
+        <button type="button" class="tab" aria-pressed="false" onclick="switchTab('monitoring')"><b id="monitoringCount">–</b>Monitoring</button>
+        <button type="button" class="tab" aria-pressed="false" onclick="switchTab('purchased')"><b id="purchasedCount">–</b>Purchased</button>
       </div>
     </header>
 

@@ -279,7 +279,8 @@ async function loadItems() {
     renderItems();
     updateStats();
   } catch (error) {
-    showMessage('Error loading items: ' + error.message, 'error');
+    if (!loaded) document.getElementById('emptyAll').textContent = 'Couldn’t load the list. The database may be asleep: reload in a minute.';
+    showMessage('Couldn’t load the list: ' + error.message, 'error');
   }
 }
 
@@ -688,9 +689,13 @@ function escapeHtml(text) {
 }
 
 document.addEventListener('click', (e) => {
-  if (e.target === document.getElementById('addModal')) toggleAddModal();
-  if (e.target === document.getElementById('importModal')) toggleImportModal();
-  if (e.target === document.getElementById('shareModal')) toggleShareModal();
+  // A tap beside a panel closes it. On a phone the dialog fills the screen, so an empty part of it isn't "beside".
+  if (e.target.tagName === 'DIALOG') {
+    const box = e.target.getBoundingClientRect();
+    if (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom) {
+      ({ addModal: toggleAddModal, importModal: toggleImportModal, shareModal: toggleShareModal })[e.target.id]();
+    }
+  }
   if (!e.target.closest('.menu')) toggleMenu(false);
 });
 // Escape closes a dialog without going through the buttons above.
