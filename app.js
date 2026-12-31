@@ -295,6 +295,7 @@ async function saveItem(event) {
   const priority = document.getElementById('itemPriority').value;
   const status = document.getElementById('itemStatus').value;
   const notes = document.getElementById('itemNotes').value.trim();
+  const category = document.getElementById('itemCategory').value;
 
   if (!name) {
     formMessage.innerHTML = '<div class="error">Item name is required</div>';
@@ -307,7 +308,8 @@ async function saveItem(event) {
     price: Number.isFinite(price) ? price : null,
     priority,
     status,
-    notes: notes || null
+    notes: notes || null,
+    category: category || null   // empty = Auto: the database picks one from the name and link
   };
 
   try {
@@ -406,6 +408,7 @@ async function importFromUrl() {
   document.getElementById('itemPriority').value = priority;
   document.getElementById('itemStatus').value = 'Wanted';
   document.getElementById('itemNotes').value = notes;
+  document.getElementById('itemCategory').value = '';
 
   if (data.warning || !data.metadata_found) {
     document.getElementById('formMessage').innerHTML =
@@ -434,6 +437,7 @@ function editItem(id, focusPrice = false) {
   document.getElementById('itemPriority').value = item.priority;
   document.getElementById('itemStatus').value = item.status;
   document.getElementById('itemNotes').value = item.notes || '';
+  document.getElementById('itemCategory').value = CATEGORIES.includes(item.category) ? item.category : '';
   document.getElementById('formMessage').innerHTML = '';
 
   document.getElementById('addModal').classList.add('active');
@@ -486,7 +490,27 @@ function renderItems() {
   }
 
   emptyState.style.display = 'none';
-  container.innerHTML = filtered.map(createItemCard).join('');
+  // One collapsible section per category, in a fixed order; open or closed is kept on this device.
+  const saved = openGroups();
+  const groups = {};
+  filtered.forEach(item => {
+    const c = CATEGORIES.includes(item.category) ? item.category : 'Other';
+    (groups[c] = groups[c] || []).push(item);
+  });
+  container.innerHTML = CATEGORIES.filter(c => groups[c]).map(c => `
+    <details class="cat-group" data-cat="${escapeHtml(c)}"${saved[c] === false ? '' : ' open'}>
+      <summary><span class="cat-name">${escapeHtml(c)}</span><span class="cat-count">${groups[c].length}</span></summary>
+      <div class="items-grid">${groups[c].map(createItemCard).join('')}</div>
+    </details>`).join('');
+  container.querySelectorAll('details.cat-group').forEach(d =>
+    d.addEventListener('toggle', () => saveGroup(d.dataset.cat, d.open)));
+}
+
+const CATEGORIES = ['Books', 'Airsoft & shooting', 'Tech & audio', 'Home & kitchen',
+                    'Style & watches', 'Décor & collectibles', 'Other'];
+function openGroups() { try { return JSON.parse(localStorage.getItem('wishlist.groups')) || {}; } catch { return {}; } }
+function saveGroup(c, open) {
+  try { const o = openGroups(); o[c] = open; localStorage.setItem('wishlist.groups', JSON.stringify(o)); } catch {}
 }
 
 function hostnameOf(url) {
