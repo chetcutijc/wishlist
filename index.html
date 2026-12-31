@@ -2,683 +2,284 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#ffc83d" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#2a2106" media="(prefers-color-scheme: dark)">
   <title>Wishlist</title>
   <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
-
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-      background: #f5f5f5;
-      color: #333;
-      padding: 20px;
-    }
-
-    .container {
-      max-width: 1000px;
-      margin: 0 auto;
-    }
-
-    header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 30px;
-    }
-
-    h1 {
-      font-size: 32px;
-      font-weight: 600;
-    }
-
-    .header-right {
-      display: flex;
-      gap: 10px;
-    }
-
-    button {
-      padding: 8px 16px;
-      border: none;
-      border-radius: 6px;
-      background: #000;
-      color: white;
-      cursor: pointer;
-      font-size: 14px;
-      font-weight: 500;
-      transition: background 0.2s;
-    }
-
-    button:hover {
-      background: #333;
-    }
-
-    button.secondary {
-      background: #e0e0e0;
-      color: #000;
-    }
-
-    button.secondary:hover {
-      background: #d0d0d0;
-    }
-
-    .stats {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 15px;
-      margin-bottom: 30px;
-      font-size: 14px;
-    }
-
-    .stat-card {
-      background: white;
-      padding: 15px;
-      border-radius: 8px;
-      border: 1px solid #e0e0e0;
-    }
-
-    .stat-label {
-      color: #666;
-      margin-bottom: 5px;
-    }
-
-    .stat-value {
-      font-size: 24px;
-      font-weight: 600;
-    }
-
-    .stat-sub {
-      margin-top: 4px;
-      font-size: 12px;
-      color: #b45309;
-    }
-
-    .price-missing {
-      display: inline-block;
-      margin: 6px 0;
-      padding: 4px 10px;
-      border: 1px dashed #d97706;
-      border-radius: 6px;
-      background: #fffbeb;
-      color: #b45309;
-      font-size: 13px;
-      font-weight: 500;
-      cursor: pointer;
-      width: auto;
-    }
-
-    .tabs {
-      display: flex;
-      gap: 10px;
-      margin-bottom: 20px;
-      border-bottom: 2px solid #e0e0e0;
-    }
-
-    .tab {
-      padding: 12px 20px;
-      border: none;
-      background: none;
-      cursor: pointer;
-      font-size: 16px;
-      color: #666;
-      border-bottom: 3px solid transparent;
-      margin-bottom: -2px;
-      transition: all 0.2s;
-    }
-
-    .tab.active {
-      color: #000;
-      border-bottom-color: #000;
-    }
-
-    .tab-content {
-      display: none;
-    }
-
-    .tab-content.active {
-      display: block;
-    }
-
-    .cat-group { margin: 6px 0 14px; }
-    .cat-group > summary { cursor: pointer; list-style: none; display: flex; align-items: baseline; gap: 10px;
-      padding: 10px 2px; border-bottom: 1px solid rgba(127,127,127,.25); font-weight: 700; }
-    .cat-group > summary::-webkit-details-marker { display: none; }
-    .cat-group > summary::before { content: "▸"; opacity: .6; transition: transform .15s; }
-    .cat-group[open] > summary::before { transform: rotate(90deg); }
-    .cat-group .items-grid { margin-top: 12px; }
-    .cat-count { font-weight: 400; opacity: .6; font-size: .9em; }
-    .items-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-      gap: 15px;
-    }
-
-    .item-card {
-      background: white;
-      border: 1px solid #e0e0e0;
-      border-radius: 8px;
-      overflow: hidden;
-      transition: all 0.2s;
-    }
-
-    .item-card:hover {
-      border-color: #ccc;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-    }
-
-    .item-image {
-      width: 100%;
-      height: 200px;
-      background: #f5f5f5;
-      object-fit: cover;
-    }
-
-    .item-body {
-      padding: 15px;
-    }
-
-    .item-name {
-      font-size: 16px;
-      font-weight: 600;
-      margin-bottom: 8px;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-    }
-
-    .item-meta {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 10px;
-      flex-wrap: wrap;
-    }
-
-    .badge {
-      display: inline-block;
-      padding: 4px 10px;
-      border-radius: 4px;
-      font-size: 12px;
-      font-weight: 500;
-    }
-
-    .priority-high {
-      background: #fecaca;
-      color: #991b1b;
-    }
-
-    .priority-medium {
-      background: #fed7aa;
-      color: #92400e;
-    }
-
-    .priority-low {
-      background: #d1fae5;
-      color: #065f46;
-    }
-
-    .status-wanted {
-      background: #bfdbfe;
-      color: #1e40af;
-    }
-
-    .status-monitoring {
-      background: #fcd34d;
-      color: #78350f;
-    }
-
-    .status-purchased {
-      background: #d1fae5;
-      color: #065f46;
-    }
-
-    .item-price {
-      font-size: 14px;
-      font-weight: 500;
-      margin-bottom: 10px;
-      color: #666;
-    }
-
-    .item-notes {
-      font-size: 13px;
-      color: #666;
-      margin-bottom: 10px;
-      line-height: 1.4;
-    }
-
-    .item-url {
-      font-size: 12px;
-      color: #0066cc;
-      text-decoration: none;
-      display: block;
-      margin-bottom: 10px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .item-url:hover {
-      text-decoration: underline;
-    }
-
-    .item-actions {
-      display: flex;
-      gap: 8px;
-      justify-content: space-between;
-    }
-
-    .item-actions button {
-      flex: 1;
-      padding: 6px 8px;
-      font-size: 12px;
-    }
-
-    .delete-btn {
-      background: #fecaca !important;
-      color: #991b1b !important;
-    }
-
-    .delete-btn:hover {
-      background: #fca5a5 !important;
-    }
-
-    .modal {
-      display: none;
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background: rgba(0,0,0,0.5);
-      z-index: 1000;
-      padding: 20px;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .modal.active {
-      display: flex;
-    }
-
-    .modal-content {
-      background: white;
-      border-radius: 8px;
-      padding: 30px;
-      max-width: 500px;
-      width: 100%;
-      max-height: 90vh;
-      overflow-y: auto;
-    }
-
-    .modal-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 20px;
-    }
-
-    .modal-close {
-      background: none;
-      border: none;
-      font-size: 24px;
-      cursor: pointer;
-      color: #666;
-      padding: 0;
-      width: 30px;
-      height: 30px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .form-group {
-      margin-bottom: 15px;
-    }
-
-    label {
-      display: block;
-      font-weight: 500;
-      margin-bottom: 5px;
-      font-size: 14px;
-    }
-
-    input, textarea, select {
-      width: 100%;
-      padding: 8px 12px;
-      border: 1px solid #ddd;
-      border-radius: 4px;
-      font-size: 14px;
-      font-family: inherit;
-    }
-
-    textarea {
-      resize: vertical;
-      min-height: 80px;
-    }
-
-    input:focus, textarea:focus, select:focus {
-      outline: none;
-      border-color: #000;
-      box-shadow: 0 0 0 2px rgba(0,0,0,0.1);
-    }
-
-    .form-actions {
-      display: flex;
-      gap: 10px;
-      margin-top: 20px;
-    }
-
-    .form-actions button {
-      flex: 1;
-    }
-
-    .import-section {
-      margin-bottom: 20px;
-      padding-bottom: 20px;
-      border-bottom: 1px solid #e0e0e0;
-    }
-
-    .import-input {
-      display: flex;
-      gap: 10px;
-    }
-
-    .import-input input {
-      flex: 1;
-    }
-
-    .import-input button {
-      flex: 0 0 auto;
-    }
-
-    .loading {
-      display: none;
-      text-align: center;
-      padding: 40px;
-      color: #666;
-    }
-
-    .loading.active {
-      display: block;
-    }
-
-    .empty-state {
-      text-align: center;
-      padding: 60px 20px;
-      color: #666;
-    }
-
-    .empty-state p {
-      font-size: 16px;
-      margin-bottom: 10px;
-    }
-
-    .filter-bar {
-      display: flex;
-      gap: 10px;
-      margin-bottom: 20px;
-      flex-wrap: wrap;
-    }
-
-    .filter-btn {
-      padding: 6px 12px;
-      border: 1px solid #ddd;
-      background: white;
-      color: #666;
-      cursor: pointer;
-      border-radius: 4px;
-      font-size: 13px;
-      transition: all 0.2s;
-    }
-
-    .filter-btn.active {
-      background: #000;
-      color: white;
-      border-color: #000;
-    }
-
-    .error {
-      background: #fecaca;
-      color: #991b1b;
-      padding: 12px 16px;
-      border-radius: 6px;
-      margin-bottom: 15px;
-      font-size: 14px;
-    }
-
-    .success {
-      background: #d1fae5;
-      color: #065f46;
-      padding: 12px 16px;
-      border-radius: 6px;
-      margin-bottom: 15px;
-      font-size: 14px;
-    }
-
-    .filter-sort {
-      display: flex;
-      gap: 10px;
-    }
-
-    select {
-      max-width: 200px;
-    }
-
-    header { flex-wrap: wrap; gap: 12px; }
-    .header-right { flex-wrap: wrap; }
-    .header-right button { white-space: nowrap; }
-
-    /* ---- Sign-in screen ---- */
-    .auth {
-      max-width: 360px;
-      margin: 12vh auto 0;
-      background: white;
-      border: 1px solid #e0e0e0;
-      border-radius: 12px;
-      padding: 28px;
-    }
-    .auth h1 { font-size: 26px; margin-bottom: 4px; }
-    .auth p { color: #666; font-size: 14px; margin-bottom: 20px; }
-    .auth input { width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 16px; }
-    .auth button { width: 100%; padding: 11px; margin-top: 4px; }
-    .auth .link-btn { background: none; color: #555; text-decoration: underline; font-weight: 400; margin-top: 10px; }
-    .auth .link-btn:hover { background: none; color: #000; }
-    .auth-err { color: #b91c1c; font-size: 13px; min-height: 18px; margin-top: 10px; }
+    /* Shared look of the JC Projects apps: Overpass, one flat colour band per app, rows instead
+       of cards, light or dark with the phone. Wishlist's band is yellow. */
+    @font-face { font-family: Overpass; font-weight: 100 900; font-display: swap; src: url(lib/overpass-latin-ext.woff2) format("woff2"); unicode-range: U+0100-02BA, U+1E00-1E9F; }
+    @font-face { font-family: Overpass; font-weight: 100 900; font-display: swap; src: url(lib/overpass-latin.woff2) format("woff2"); unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2212; }
+
+    :root {
+      color-scheme: light dark;
+      --band: #ffc83d; --on: #1d1808; --paper: #fff; --ink: #1d1808; --soft: #655d49; --line: #e8e2d3; --bad: #b3261e;
+      --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%231d1808' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5'/%3E%3C/svg%3E");
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --band: #2a2106; --on: #ffd566; --paper: #13110b; --ink: #f5f0e2; --soft: #b5ab92; --line: #353022; --bad: #ff9d94;
+        --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23f5f0e2' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5'/%3E%3C/svg%3E");
+      }
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; min-width: 0; }
     [hidden] { display: none !important; }
+    html:has(dialog[open]) { overflow: hidden; }
+    body { background: var(--paper); color: var(--ink); font: 16px/1.45 Overpass, -apple-system, "Segoe UI", sans-serif; -webkit-text-size-adjust: 100%; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; background: none; border: 0; touch-action: manipulation; }
+    a { color: inherit; }
+    h1, h2, h3 { line-height: 1.2; }
+    :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+    .band :focus-visible { outline-color: var(--on); }
+
+    /* ---- Band: title, what the list is worth, tabs ---- */
+    .band { background: var(--band); color: var(--on); padding: calc(env(safe-area-inset-top) + 18px) 16px 0; }
+    .band > * { max-width: 1080px; margin-inline: auto; }
+    .top { display: flex; align-items: center; gap: 8px; }
+    h1 { font-size: 34px; font-weight: 900; line-height: 1; }
+    .top h1 { margin-right: auto; }
+    .add { min-height: 44px; padding: 3px 18px 0; border-radius: 22px; background: var(--on); color: var(--band); font-weight: 800; }
+    .menu { position: relative; }
+    .dots { width: 44px; height: 44px; font-size: 26px; line-height: 1; font-weight: 800; }
+    #menu { position: absolute; right: 0; top: 48px; z-index: 5; width: 230px; padding: 6px; border-radius: 14px; background: var(--paper); color: var(--ink); box-shadow: 0 0 0 1px var(--line), 0 12px 32px #1d180840; }
+    #menu > * { display: block; width: 100%; padding: 12px 12px 9px; border-radius: 9px; text-align: left; text-decoration: none; font-weight: 700; }
+    #menu > *:hover { background: var(--line); }
+    .sum { padding: 14px 0 16px; }
+    .sum b { display: block; font-size: 46px; font-weight: 900; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+    .sum span { font-weight: 600; }
+    .tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-inline: -16px; }
+    .tab { padding: 10px 2px 8px; border-radius: 12px 12px 0 0; font-size: 14px; font-weight: 600; line-height: 1.15; }
+    .tab b { display: block; font-size: 22px; font-weight: 900; font-variant-numeric: tabular-nums; }
+    .tab.active { background: var(--paper); color: var(--ink); }
+
+    /* ---- List ---- */
+    .list { max-width: 1112px; margin-inline: auto; padding: 14px 16px calc(env(safe-area-inset-bottom) + 72px); }
+    .pick { display: flex; gap: 10px; max-width: 520px; }
+    select { appearance: none; -webkit-appearance: none; width: 100%; min-height: 44px; padding: 4px 34px 0 12px; border: 2px solid var(--line); border-radius: 12px; background: var(--paper) var(--arrow) right 12px center / 12px no-repeat; font-weight: 600; text-overflow: ellipsis; }
+    .cat-group summary { display: flex; align-items: baseline; gap: 8px; padding: 18px 26px 6px 0; list-style: none; cursor: pointer; font-size: 19px; font-weight: 900; background: var(--arrow) right 2px bottom 14px / 14px no-repeat; }
+    .cat-group:not([open]) summary { opacity: .75; }
+    .cat-group summary::-webkit-details-marker { display: none; }
+    .cat-count { color: var(--soft); font-weight: 600; }
+    .items-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); column-gap: 36px; }
+    .wish { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; column-gap: 14px; align-items: start; padding: 14px 0 4px; border-bottom: 1px solid var(--line); }
+    .pic { grid-row: 1 / span 3; width: 64px; height: 64px; border-radius: 12px; overflow: hidden; display: grid; place-items: center; background: var(--band); color: var(--on); font-size: 28px; font-weight: 900; line-height: 1; text-decoration: none; }
+    .pic img { width: 64px; height: 64px; object-fit: contain; background: #fff; }
+    .wish h3 { font-size: 17px; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .price { font-size: 17px; font-weight: 900; line-height: 1.25; font-variant-numeric: tabular-nums; }
+    .price-missing { font-size: 15px; font-weight: 700; line-height: 1.4; color: var(--soft); text-decoration: underline; text-underline-offset: 3px; padding: 10px 0 13px 12px; margin: -10px 0 -13px; }
+    .about { grid-column: 2 / 4; padding-top: 2px; color: var(--soft); font-size: 15px; line-height: 1.4; }
+    .about a { display: inline-block; padding: 8px 0; margin: -8px 0; text-underline-offset: 3px; }
+    .about span { display: block; }
+    .tag { display: inline-block; margin-right: 6px; padding: 1px 6px 0; border-radius: 5px; font-weight: 800; line-height: 1.35; box-shadow: inset 0 0 0 1.5px var(--line); }
+    .tag.high { background: var(--band); color: var(--on); box-shadow: none; }
+    .bought h3, .bought .price { color: var(--soft); }
+    .do { grid-column: 2 / 4; display: flex; gap: 20px; }
+    .do button { min-height: 44px; padding-top: 3px; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
+    .empty-state { padding: 56px 0; color: var(--soft); font-size: 17px; }
+
+    /* ---- Dialogs: the whole screen on a phone, a panel on anything wider ---- */
+    dialog { width: 100%; max-width: none; height: 100dvh; max-height: none; border: 0; background: var(--paper); color: var(--ink); overscroll-behavior: contain; }
+    dialog::backdrop { background: #1d1808a6; }
+    .bar { position: sticky; top: 0; z-index: 2; display: grid; grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr); align-items: center; gap: 10px; padding: calc(env(safe-area-inset-top) + 8px) 16px 8px; background: var(--band); color: var(--on); }
+    .bar h2 { font-size: 18px; font-weight: 900; padding-top: 3px; }
+    .bar button { min-height: 44px; padding-top: 3px; font-weight: 700; justify-self: start; }
+    .bar .main { justify-self: end; padding: 3px 18px 0; border-radius: 22px; background: var(--on); color: var(--band); font-weight: 800; }
+    .bar .main:disabled { opacity: .6; }
+    .sheet { padding: 18px 16px 48px; }
+    .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
+    .form-group { margin-bottom: 16px; }
+    label { display: block; margin-bottom: 4px; font-weight: 700; font-size: 15px; }
+    input, textarea { width: 100%; min-height: 48px; padding: 4px 12px 0; border: 2px solid var(--line); border-radius: 12px; background: var(--paper); }
+    textarea { min-height: 96px; padding-top: 11px; resize: vertical; }
+    .sheet select { min-height: 48px; }
+    input:focus, textarea:focus, select:focus { outline: 0; border-color: var(--ink); }
+    .text { min-height: 44px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+    .danger { color: var(--bad); }
+    .error, .success { padding: 12px 14px 9px; margin-bottom: 16px; border-radius: 12px; font-weight: 600; }
+    .error { box-shadow: inset 0 0 0 2px var(--bad); color: var(--bad); }
+    .success { background: var(--band); color: var(--on); }
 
     /* ---- Share links ---- */
-    .share-intro { color: #555; font-size: 14px; margin-bottom: 16px; line-height: 1.45; }
-    .share-list { list-style: none; margin-bottom: 20px; }
-    .share-row {
-      display: flex; align-items: center; gap: 8px;
-      padding: 10px 0; border-bottom: 1px solid #eee;
+    .share-intro { color: var(--soft); max-width: 60ch; }
+    .share-list { list-style: none; margin: 10px 0 24px; }
+    .share-row { display: flex; align-items: center; gap: 16px; padding: 10px 0 8px; border-bottom: 1px solid var(--line); }
+    .share-row .who { flex: 1; }
+    .share-row strong { display: block; font-size: 17px; font-weight: 800; overflow-wrap: anywhere; }
+    .share-row span { color: var(--soft); font-size: 15px; }
+    .share-empty { color: var(--soft); padding: 12px 0; }
+    .share-new { display: grid; grid-template-columns: minmax(0, 1fr) 120px; gap: 0 12px; }
+    .share-new button { grid-column: 1 / 3; min-height: 50px; padding-top: 3px; border-radius: 25px; background: var(--ink); color: var(--paper); font-weight: 800; }
+
+    /* ---- Sign-in ---- */
+    .auth .band { padding-bottom: 20px; }
+    .auth .band > * { max-width: 380px; margin-inline: auto; }
+    .auth .band p { margin-top: 8px; font-weight: 600; }
+    .auth form { max-width: 412px; margin-inline: auto; padding: 24px 16px; }
+    .auth .go { width: 100%; min-height: 50px; padding-top: 3px; border-radius: 25px; background: var(--ink); color: var(--paper); font-weight: 800; }
+    .auth-err { color: var(--bad); font-weight: 600; min-height: 24px; }
+
+    /* ---- Short messages at the bottom ---- */
+    #message { position: fixed; inset: auto 16px calc(env(safe-area-inset-bottom) + 16px); z-index: 10; display: flex; justify-content: center; pointer-events: none; }
+    #message > div { margin: 0; padding: 13px 18px 10px; border-radius: 14px; background: var(--ink); color: var(--paper); box-shadow: none; }
+    #message > .error { background: var(--bad); }
+
+    @media (min-width: 640px) {
+      dialog { width: 520px; height: fit-content; max-height: calc(100dvh - 48px); margin: auto; border-radius: 20px; }
+      .bar { padding-top: 8px; }
+      .sheet { padding: 20px 24px 28px; }
+      .tabs { grid-template-columns: repeat(4, 140px); margin-inline: auto; }
     }
-    .share-row .who { flex: 1; min-width: 0; }
-    .share-row .who strong { display: block; }
-    .share-row .who span { color: #777; font-size: 12px; }
-    .share-row button { padding: 6px 10px; font-size: 13px; }
-    .share-empty { color: #888; font-size: 14px; padding: 8px 0 16px; }
-    .share-new { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; }
-    .share-new .form-group { margin: 0; }
-    .share-new .grow { flex: 1; min-width: 150px; }
-    .share-new input { width: 100%; }
-    .share-new .price { width: 110px; }
+    @media (min-width: 1112px) { .tabs { margin-left: calc((100% - 1080px) / 2); } }
   </style>
 </head>
 <body>
   <!-- Sign-in screen (shown until you're logged in) -->
-  <div id="authScreen" class="auth" hidden>
-    <h1>Wishlist</h1>
-    <p>Sign in with the same account you use for your other dashboards.</p>
-    <input type="email" id="authEmail" placeholder="Email" autocomplete="username">
-    <input type="password" id="authPassword" placeholder="Password" autocomplete="current-password">
-    <button type="button" id="authSignIn">Sign in</button>
-    <button type="button" class="link-btn" id="authForgot">Forgot password?</button>
-    <div class="auth-err" id="authErr"></div>
-  </div>
-
-  <div class="container" id="app" hidden>
-    <header>
+  <main id="authScreen" class="auth" hidden>
+    <div class="band">
       <h1>Wishlist</h1>
-      <div class="header-right">
-        <button class="secondary" onclick="toggleShareModal()">Share</button>
-        <button class="secondary" onclick="toggleImportModal()">Import from URL</button>
-        <button onclick="toggleAddModal()">+ Add Item</button>
-        <button class="secondary" onclick="signOut()" title="Sign out">Sign out</button>
+      <p>Sign in with the account your other dashboards use.</p>
+    </div>
+    <form onsubmit="return false">
+      <div class="form-group">
+        <label for="authEmail">Email</label>
+        <input type="email" id="authEmail" autocomplete="username">
+      </div>
+      <div class="form-group">
+        <label for="authPassword">Password</label>
+        <input type="password" id="authPassword" autocomplete="current-password">
+      </div>
+      <button type="button" id="authSignIn" class="go">Sign in</button>
+      <button type="button" class="text" id="authForgot">Forgot password?</button>
+      <p class="auth-err" id="authErr" role="alert"></p>
+    </form>
+  </main>
+
+  <div id="app" hidden>
+    <header class="band">
+      <div class="top">
+        <h1>Wishlist</h1>
+        <div class="menu">
+          <button type="button" class="dots" id="menuBtn" onclick="toggleMenu()" aria-label="More" aria-haspopup="true" aria-expanded="false">⋯</button>
+          <div id="menu" hidden>
+            <button type="button" onclick="toggleShareModal()">Share the list</button>
+            <button type="button" onclick="toggleImportModal()">Import from a link</button>
+            <a href="https://chetcutijc.github.io/chetcutijean.github.io/">All projects</a>
+            <button type="button" onclick="signOut()">Sign out</button>
+          </div>
+        </div>
+        <button type="button" class="add" onclick="toggleAddModal()">Add</button>
+      </div>
+      <p class="sum"><b id="sumValue">€0.00</b><span id="sumNote"></span></p>
+      <div class="tabs" role="group" aria-label="Which wishes to show">
+        <button type="button" class="tab active" aria-pressed="true" onclick="switchTab('all')"><b id="totalItems">0</b>All</button>
+        <button type="button" class="tab" aria-pressed="false" onclick="switchTab('wanted')"><b id="wantedCount">0</b>Wanted</button>
+        <button type="button" class="tab" aria-pressed="false" onclick="switchTab('monitoring')"><b id="monitoringCount">0</b>Monitoring</button>
+        <button type="button" class="tab" aria-pressed="false" onclick="switchTab('purchased')"><b id="purchasedCount">0</b>Purchased</button>
       </div>
     </header>
 
-    <div id="message"></div>
-
-    <div class="stats">
-      <div class="stat-card">
-        <div class="stat-label">Total Items</div>
-        <div class="stat-value" id="totalItems">0</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">Wanted</div>
-        <div class="stat-value" id="wantedCount">0</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">Monitoring</div>
-        <div class="stat-value" id="monitoringCount">0</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">Purchased</div>
-        <div class="stat-value" id="purchasedCount">0</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">Wishlist Value</div>
-        <div class="stat-value" id="wishlistValue">€0.00</div>
-        <div class="stat-sub" id="wishlistValueNote"></div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">Purchased Value</div>
-        <div class="stat-value" id="purchasedValue">€0.00</div>
-        <div class="stat-sub" id="purchasedValueNote"></div>
-      </div>
-    </div>
-
-    <div class="tabs">
-      <button class="tab active" onclick="switchTab('all')">All Items</button>
-      <button class="tab" onclick="switchTab('wanted')">Wanted</button>
-      <button class="tab" onclick="switchTab('monitoring')">Monitoring</button>
-      <button class="tab" onclick="switchTab('purchased')">Purchased</button>
-    </div>
-
-    <div class="filter-bar">
-      <div class="filter-sort">
-        <select id="sortBy" onchange="renderItems()">
-          <option value="created-desc">Newest First</option>
-          <option value="created-asc">Oldest First</option>
-          <option value="priority">Highest Priority</option>
-          <option value="price-desc">Most Expensive</option>
-          <option value="price-asc">Least Expensive</option>
-          <option value="name">Name (A-Z)</option>
+    <main class="list">
+      <div class="pick">
+        <select id="sortBy" onchange="renderItems()" aria-label="Sort by">
+          <option value="created-desc">Newest first</option>
+          <option value="created-asc">Oldest first</option>
+          <option value="priority">Highest priority</option>
+          <option value="price-desc">Most expensive</option>
+          <option value="price-asc">Least expensive</option>
+          <option value="name">Name (A–Z)</option>
         </select>
-      </div>
-      <div class="filter-sort">
-        <select id="priorityFilter" onchange="renderItems()">
-          <option value="">All Priorities</option>
+        <select id="priorityFilter" onchange="renderItems()" aria-label="Priority">
+          <option value="">All priorities</option>
           <option value="High">High</option>
           <option value="Medium">Medium</option>
           <option value="Low">Low</option>
         </select>
       </div>
-    </div>
-
-    <div id="allTab" class="tab-content active">
       <div id="itemsContainer"></div>
-      <div id="emptyAll" class="empty-state">
-        <p>No items yet. Add one to get started!</p>
-      </div>
-    </div>
-
-    <div id="wantedTab" class="tab-content"></div>
-    <div id="monitoringTab" class="tab-content"></div>
-    <div id="purchasedTab" class="tab-content"></div>
-
-    <div id="loadingIndicator" class="loading">
-      <p>Loading...</p>
-    </div>
+      <p id="emptyAll" class="empty-state">Loading…</p>
+    </main>
   </div>
 
-  <!-- Add/Edit Modal -->
-  <div id="addModal" class="modal">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h2 id="modalTitle">Add Item</h2>
-        <button class="modal-close" onclick="toggleAddModal()">×</button>
-      </div>
-      <div id="formMessage"></div>
+  <div id="message" role="status"></div>
+
+  <!-- Add/Edit -->
+  <dialog id="addModal" aria-labelledby="modalTitle">
+    <div class="bar">
+      <button type="button" onclick="toggleAddModal()">Cancel</button>
+      <h2 id="modalTitle">Add a wish</h2>
+      <button type="submit" form="itemForm" class="main">Save</button>
+    </div>
+    <div class="sheet">
+      <div id="formMessage" role="alert"></div>
       <form id="itemForm" onsubmit="saveItem(event)">
+        <button type="button" class="text" id="toImport" onclick="toggleAddModal(); toggleImportModal()">Fill this in from a link</button>
         <div class="form-group">
-          <label for="itemName">Name *</label>
+          <label for="itemName">Name</label>
           <input type="text" id="itemName" required>
         </div>
         <div class="form-group">
-          <label for="itemUrl">URL</label>
-          <input type="url" id="itemUrl" placeholder="https://...">
+          <label for="itemUrl">Link</label>
+          <input type="url" id="itemUrl" placeholder="https://">
         </div>
-        <div class="form-group">
-          <label for="itemPrice">Price</label>
-          <input type="number" id="itemPrice" min="0" step="0.01">
-        </div>
-        <div class="form-group">
-          <label for="itemPriority">Priority</label>
-          <select id="itemPriority">
-            <option value="Medium">Medium</option>
-            <option value="High">High</option>
-            <option value="Low">Low</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label for="itemStatus">Status</label>
-          <select id="itemStatus">
-            <option value="Wanted">Wanted</option>
-            <option value="Monitoring">Monitoring</option>
-            <option value="Purchased">Purchased</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label for="itemCategory">Category</label>
-          <select id="itemCategory">
-            <option value="">Auto (from the name and link)</option>
-            <option>Books</option>
-            <option>Airsoft &amp; shooting</option>
-            <option>Tech &amp; audio</option>
-            <option>Home &amp; kitchen</option>
-            <option>Style &amp; watches</option>
-            <option>Décor &amp; collectibles</option>
-            <option>Other</option>
-          </select>
+        <div class="pair">
+          <div class="form-group">
+            <label for="itemPrice">Price (€)</label>
+            <input type="number" id="itemPrice" min="0" step="0.01" inputmode="decimal">
+          </div>
+          <div class="form-group">
+            <label for="itemPriority">Priority</label>
+            <select id="itemPriority">
+              <option value="Medium">Medium</option>
+              <option value="High">High</option>
+              <option value="Low">Low</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="itemStatus">Status</label>
+            <select id="itemStatus">
+              <option value="Wanted">Wanted</option>
+              <option value="Monitoring">Monitoring</option>
+              <option value="Purchased">Purchased</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="itemCategory">Category</label>
+            <select id="itemCategory">
+              <option value="">Pick it for me</option>
+              <option>Books</option>
+              <option>Airsoft &amp; shooting</option>
+              <option>Tech &amp; audio</option>
+              <option>Home &amp; kitchen</option>
+              <option>Style &amp; watches</option>
+              <option>Décor &amp; collectibles</option>
+              <option>Other</option>
+            </select>
+          </div>
         </div>
         <div class="form-group">
           <label for="itemNotes">Notes</label>
-          <textarea id="itemNotes" placeholder="Size, color, specific features..."></textarea>
+          <textarea id="itemNotes" placeholder="Size, colour, features"></textarea>
         </div>
-        <div class="form-actions">
-          <button type="button" class="secondary" onclick="toggleAddModal()">Cancel</button>
-          <button type="submit">Save Item</button>
-        </div>
+        <button type="button" class="text danger" id="deleteBtn" onclick="deleteItem(editingItemId)" hidden>Delete this wish</button>
       </form>
     </div>
-  </div>
+  </dialog>
 
-  <!-- Import Modal -->
-  <div id="importModal" class="modal">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h2>Import from URL</h2>
-        <button class="modal-close" onclick="toggleImportModal()">×</button>
-      </div>
-      <div id="importMessage"></div>
+  <!-- Import -->
+  <dialog id="importModal" aria-labelledby="importTitle">
+    <div class="bar">
+      <button type="button" onclick="toggleImportModal()">Cancel</button>
+      <h2 id="importTitle">Import from a link</h2>
+      <button type="button" class="main" id="importBtn" onclick="importFromUrl()">Import</button>
+    </div>
+    <div class="sheet">
+      <div id="importMessage" role="alert"></div>
       <div class="form-group">
-        <label for="importUrl">Product URL</label>
-        <input type="url" id="importUrl" placeholder="https://example.com/product" required>
+        <label for="importUrl">Product link</label>
+        <input type="url" id="importUrl" placeholder="https://">
       </div>
       <div class="form-group">
         <label for="importPriority">Priority</label>
@@ -689,39 +290,36 @@
         </select>
       </div>
       <div class="form-group">
-        <label for="importNotes">Notes (Optional)</label>
+        <label for="importNotes">Notes</label>
         <textarea id="importNotes"></textarea>
       </div>
-      <div class="form-actions">
-        <button type="button" class="secondary" onclick="toggleImportModal()">Cancel</button>
-        <button type="button" id="importBtn" onclick="importFromUrl()">Import & Save</button>
-      </div>
+      <p class="share-intro">Reads the name, price and picture from the shop's page. You check them before anything is saved.</p>
     </div>
-  </div>
+  </dialog>
 
-  <!-- Share Modal -->
-  <div id="shareModal" class="modal">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h2>Share links</h2>
-        <button class="modal-close" onclick="toggleShareModal()">×</button>
-      </div>
+  <!-- Share links -->
+  <dialog id="shareModal" aria-labelledby="shareTitle">
+    <div class="bar">
+      <button type="button" onclick="toggleShareModal()">Done</button>
+      <h2 id="shareTitle">Share links</h2>
+    </div>
+    <div class="sheet">
       <p class="share-intro">Each person gets their own view-only link. It shows only items you haven't bought that have a price at or under the limit. Delete a link to stop it working.</p>
-      <div id="shareMessage"></div>
       <ul class="share-list" id="shareList"></ul>
+      <div id="shareMessage" role="status"></div>
       <div class="share-new">
-        <div class="form-group grow">
+        <div class="form-group">
           <label for="shareLabel">Who is it for?</label>
-          <input type="text" id="shareLabel" placeholder="e.g. Mum">
+          <input type="text" id="shareLabel" placeholder="Mum">
         </div>
         <div class="form-group">
           <label for="shareMax">Max price (€)</label>
-          <input type="number" id="shareMax" class="price" min="1" step="1" value="100">
+          <input type="number" id="shareMax" min="1" step="1" value="100" inputmode="numeric">
         </div>
         <button type="button" id="shareCreateBtn" onclick="createShare()">Create link</button>
       </div>
     </div>
-  </div>
+  </dialog>
 
   <script src="config.js"></script>
   <script src="app.js"></script>
