@@ -142,6 +142,14 @@
       display: block;
     }
 
+    .cat-group { margin: 6px 0 14px; }
+    .cat-group > summary { cursor: pointer; list-style: none; display: flex; align-items: baseline; gap: 10px;
+      padding: 10px 2px; border-bottom: 1px solid rgba(127,127,127,.25); font-weight: 700; }
+    .cat-group > summary::-webkit-details-marker { display: none; }
+    .cat-group > summary::before { content: "▸"; opacity: .6; transition: transform .15s; }
+    .cat-group[open] > summary::before { transform: rotate(90deg); }
+    .cat-group .items-grid { margin-top: 12px; }
+    .cat-count { font-weight: 400; opacity: .6; font-size: .9em; }
     .items-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
@@ -583,7 +591,7 @@
     </div>
 
     <div id="allTab" class="tab-content active">
-      <div id="itemsContainer" class="items-grid"></div>
+      <div id="itemsContainer"></div>
       <div id="emptyAll" class="empty-state">
         <p>No items yet. Add one to get started!</p>
       </div>
@@ -633,6 +641,19 @@
             <option value="Wanted">Wanted</option>
             <option value="Monitoring">Monitoring</option>
             <option value="Purchased">Purchased</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="itemCategory">Category</label>
+          <select id="itemCategory">
+            <option value="">Auto (from the name and link)</option>
+            <option>Books</option>
+            <option>Airsoft &amp; shooting</option>
+            <option>Tech &amp; audio</option>
+            <option>Home &amp; kitchen</option>
+            <option>Style &amp; watches</option>
+            <option>Décor &amp; collectibles</option>
+            <option>Other</option>
           </select>
         </div>
         <div class="form-group">
