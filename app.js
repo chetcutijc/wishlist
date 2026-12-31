@@ -534,15 +534,29 @@ function hostnameOf(url) {
   try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; }
 }
 
+// Shops put their own name in the page title: "CD player - Doneo", "Balaclava : Amazon.de: Fashion".
+// The list already shows the shop, so it leaves that part out. The stored name stays as it is.
+// (share.html has the same function.)
+function shortName(item) {
+  const link = safeHttpUrl(item.url);
+  let name = String(item.name ?? '').trim();
+  if (!link) return name;
+  const shop = hostnameOf(link), plain = s => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (/(^|\.)amazon\./.test(shop)) name = name.replace(/^amazon\.[a-z.]+\s*:\s*/i, '').replace(/\s*:\s*amazon\.[a-z.]+(:.*)?$/i, '');
+  const [, start, end] = name.match(/^(.+)\s[-–—|:]\s+(.+)$/) || [];
+  return end && [...shop.split('.'), shop].some(part => plain(part) === plain(end)) ? start.trim() : name;
+}
+
 function euro(n) {
   return '€' + Number(n).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 function createItemCard(item) {
   // Links and pictures come from shop pages: only absolute http(s) addresses, escaped.
-  const image = safeHttpUrl(item.source_image_url), link = safeHttpUrl(item.url);
+  const image = (safeHttpUrl(item.source_image_url) || '').replace(/^http:/, 'https:'); // a secure page may refuse the rest
+  const link = safeHttpUrl(item.url), name = shortName(item);
   const shop = link ? 'href="' + escapeHtml(link) + '" target="_blank" rel="noopener noreferrer"' : '';
-  const letter = escapeHtml(([...String(item.name).trim()][0] || '?').toUpperCase());
+  const letter = escapeHtml(([...name][0] || '?').toUpperCase());
 
   // No picture, or a shop that won't serve it: the first letter stays underneath.
   const picture = image
@@ -564,7 +578,7 @@ function createItemCard(item) {
   return `
     <article class="wish${item.status === 'Purchased' ? ' bought' : ''}">
       ${link ? '<a class="pic" tabindex="-1" aria-hidden="true" ' + shop + '>' + picture + '</a>' : '<span class="pic" aria-hidden="true">' + picture + '</span>'}
-      <h3>${escapeHtml(item.name)}</h3>
+      <h3>${escapeHtml(name)}</h3>
       ${price}
       <p class="about">${about}</p>
       <div class="do">
